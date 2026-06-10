@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCU Web3 數位學習憑證 DApp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0f172a; /* 深藍色科技背景 */
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card-custom {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            height: 100%; /* 確保兩邊卡片等高 */
+        }
+        .nft-preview {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 2px solid #38bdf8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-dark border-bottom border-secondary mb-5">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">🏫 MCU 去中心化學習憑證系統</span>
+            <button id="connectWalletBtn" class="btn btn-outline-info fw-bold">🦊 連結小狐狸錢包</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            
+            <div class="col-md-5 mb-4">
+                <div class="card-custom p-4 text-center">
+                    <h4 class="mb-3 text-info">🎨 數位憑證視覺外觀</h4>
+                    <img id="nftImage" src="https://tan-random-dolphin-661.mypinata.cloud/ipfs/bafybeigpngrsqyxrkfdeg3snt5whf46vb3pt6y3c3jv5hl6zj4kizolvia" class="nft-preview mb-3" alt="NFT Certificate">
+                    <div>
+                        <span id="nftStatusBadge" class="badge bg-primary fs-6">狀態：未連線錢包</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5 mb-4">
+                <div class="card-custom p-4">
+                    <h4 class="mb-4 text-info">📊 學生學習儀表板</h4>
+                    
+                    <div class="mb-3">
+                        <label class="text-secondary small d-block">目前登入錢包地址：</label>
+                        <span id="walletAddress" class="fw-mono text-warning" style="word-break: break-all;">請先點擊右上角連結錢包</span>
+                    </div>
+
+                    <hr class="border-secondary">
+
+                    <div class="row g-3 my-3 text-center">
+                        <div class="col-6">
+                            <div class="bg-black bg-opacity-25 p-3 rounded border border-secondary">
+                                <span class="text-secondary small d-block">憑證等級</span>
+                                <h2 id="displayLevel" class="text-success my-1">--</h2>
+                                <span class="text-muted small">LEVEL</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-black bg-opacity-25 p-3 rounded border border-secondary">
+                                <span class="text-secondary small d-block">累積學習學分</span>
+                                <h2 id="displayPoints" class="text-warning my-1">--</h2>
+                                <span class="text-muted small">POINTS</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary">
+
+                    <div class="d-grid gap-3 mt-4">
+                        <button id="upgradeBtn" class="btn btn-lg btn-gradient btn-info fw-bold text-white" disabled>
+                            📝 模擬修課：獲得 60 學分 (觸發動態進化)
+                        </button>
+                        <small class="text-muted text-center">※ 點擊按鈕將呼叫 Sepolia 智慧合約，小狐狸錢包會跳出簽名視窗。</small>
+                    </div>
+
+                </div>
+            </div>
+
+        </div> </div> <footer class="text-center text-secondary small my-5">
+        Ming Chuan University Computer Science Project © 2026
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+    <script>
+        const contractAddress = "0x23c8D154Fbb316e667Bc5257a1D3F8025fF28136"; 
+        
+        const contractABI = [
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "to", "type": "address" },
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "approve",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "stateMutability": "nonpayable",
+                "type": "constructor"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "sender", "type": "address" },
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+                    { "internalType": "address", "name": "owner", "type": "address" }
+                ],
+                "name": "ERC721IncorrectOwner",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "operator", "type": "address" },
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "ERC721InsufficientApproval",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "approver", "type": "address" }
+                ],
+                "name": "ERC721InvalidApprover",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "operator", "type": "address" }
+                ],
+                "name": "ERC721InvalidOperator",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "owner", "type": "address" }
+                ],
+                "name": "ERC721InvalidOwner",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "receiver", "type": "address" }
+                ],
+                "name": "ERC721InvalidReceiver",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "sender", "type": "address" }
+                ],
+                "name": "ERC721InvalidSender",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "ERC721NonexistentToken",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "student", "type": "address" },
+                    { "internalType": "string", "name": "initTokenURI", "type": "string" }
+                ],
+                "name": "mintCertificate",
+                "outputs": [
+                    { "internalType": "uint256", "name": "", "type": "uint256" }
+                ],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "owner", "type": "address" }
+                ],
+                "name": "OwnableInvalidOwner",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "account", "type": "address" }
+                ],
+                "name": "OwnableUnauthorizedAccount",
+                "type": "error"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    { "indexed": true, "internalType": "address", "name": "owner", "type": "address" },
+                    { "indexed": true, "internalType": "address", "name": "approved", "type": "address" },
+                    { "indexed": true, "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "Approval",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    { "indexed": true, "internalType": "address", "name": "owner", "type": "address" },
+                    { "indexed": true, "internalType": "address", "name": "operator", "type": "address" },
+                    { "indexed": false, "internalType": "bool", "name": "approved", "type": "bool" }
+                ],
+                "name": "ApprovalForAll",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    { "indexed": false, "internalType": "uint256", "name": "_fromTokenId", "type": "uint256" },
+                    { "indexed": false, "internalType": "uint256", "name": "_toTokenId", "type": "uint256" }
+                ],
+                "name": "BatchMetadataUpdate",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    { "indexed": false, "internalType": "uint256", "name": "_tokenId", "type": "uint256" }
+                ],
+                "name": "MetadataUpdate",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    { "indexed": true, "internalType": "address", "name": "previousOwner", "type": "address" },
+                    { "indexed": true, "internalType": "address", "name": "newOwner", "type": "address" }
+                ],
+                "name": "OwnershipTransferred",
+                "type": "event"
+            },
+            {
+                "inputs": [],
+                "name": "renounceOwnership",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "from", "type": "address" },
+                    { "internalType": "address", "name": "to", "type": "address" },
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "safeTransferFrom",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "from", "type": "address" },
+                    { "internalType": "address", "name": "to", "type": "address" },
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+                    { "internalType": "bytes", "name": "data", "type": "bytes" }
+                ],
+                "name": "safeTransferFrom",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "operator", "type": "address" },
+                    { "internalType": "bool", "name": "approved", "type": "bool" }
+                ],
+                "name": "setApprovalForAll",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    { "indexed": true, "internalType": "address", "name": "from", "type": "address" },
+                    { "indexed": true, "internalType": "address", "name": "to", "type": "address" },
+                    { "indexed": true, "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "Transfer",
+                "type": "event"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "from", "type": "address" },
+                    { "internalType": "address", "name": "to", "type": "address" },
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "transferFrom",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "newOwner", "type": "address" }
+                ],
+                "name": "transferOwnership",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+                    { "internalType": "uint256", "name": "points", "type": "uint256" },
+                    { "internalType": "string", "name": "newImageURI", "type": "string" }
+                ],
+                "name": "updateStudentSkill",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "owner", "type": "address" }
+                ],
+                "name": "balanceOf",
+                "outputs": [
+                    { "internalType": "uint256", "name": "", "type": "uint256" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "getApproved",
+                "outputs": [
+                    { "internalType": "address", "name": "", "type": "address" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "address", "name": "owner", "type": "address" },
+                    { "internalType": "address", "name": "operator", "type": "address" }
+                ],
+                "name": "isApprovedForAll",
+                "outputs": [
+                    { "internalType": "bool", "name": "", "type": "bool" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "name",
+                "outputs": [
+                    { "internalType": "string", "name": "", "type": "string" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "owner",
+                "outputs": [
+                    { "internalType": "address", "name": "", "type": "address" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "ownerOf",
+                "outputs": [
+                    { "internalType": "address", "name": "", "type": "address" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "uint256", "name": "", "type": "uint256" }
+                ],
+                "name": "studentProfiles",
+                "outputs": [
+                    { "internalType": "uint256", "name": "level", "type": "uint256" },
+                    { "internalType": "uint256", "name": "skillPoint", "type": "uint256" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "bytes4", "name": "interfaceId", "type": "bytes4" }
+                ],
+                "name": "supportsInterface",
+                "outputs": [
+                    { "internalType": "bool", "name": "", "type": "bool" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "symbol",
+                "outputs": [
+                    { "internalType": "string", "name": "", "type": "string" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+                ],
+                "name": "tokenURI",
+                "outputs": [
+                    { "internalType": "string", "name": "", "type": "string" }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            }
+        ];
+
+        let provider;
+        let signer;
+        let contract;
+        let userAddress;
+
+        window.addEventListener('load', async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                console.log('偵測到 MetaMask!');
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+            } else {
+                alert('請先安裝 MetaMask 小狐狸錢包擴充功能！');
+            }
+        });
+
+        document.getElementById('connectWalletBtn').addEventListener('click', async () => {
+            try {
+                const accounts = await provider.send("eth_requestAccounts", []);
+                userAddress = accounts[0];
+                
+                signer = provider.getSigner();
+                contract = new ethers.Contract(contractAddress, contractABI, signer);
+
+                document.getElementById('walletAddress').innerText = userAddress;
+                document.getElementById('connectWalletBtn').innerText = "🟢 已連結錢包";
+                document.getElementById('connectWalletBtn').className = "btn btn-success fw-bold";
+                document.getElementById('nftStatusBadge').innerText = "狀態：已登入 DApp";
+                document.getElementById('upgradeBtn').disabled = false;
+
+                await checkStudentStatus();
+            } catch (error) {
+                console.error("連結錢包失敗：", error);
+                alert("連結錢包時發生錯誤！");
+            }
+        });
+
+        async function checkStudentStatus() {
+            try {
+                const tokenId = 1; 
+                const profile = await contract.studentProfiles(tokenId);
+                
+                const currentLevel = profile[0].toString();
+                const currentPoints = profile[1].toString();
+
+                document.getElementById('displayLevel').innerText = currentLevel;
+                document.getElementById('displayPoints').innerText = currentPoints;
+
+                if (currentLevel === "2") {
+                    document.getElementById('nftImage').src = "https://tan-random-dolphin-661.mypinata.cloud/ipfs/bafybeifcs5flkwtxmogzz2rikj6vt4aha5okafgkrbp5jspykpgsw4kvpi";
+                    document.getElementById('nftStatusBadge').innerText = "狀態：Level 2 知識之樹";
+                    document.getElementById('nftStatusBadge').className = "badge bg-success fs-6";
+                } else if (currentLevel === "1") {
+                    document.getElementById('nftImage').src = "https://tan-random-dolphin-661.mypinata.cloud/ipfs/bafybeigpngrsqyxrkfdeg3snt5whf46vb3pt6y3c3jv5hl6zj4kizolvia";
+                    document.getElementById('nftStatusBadge').innerText = "狀態：Level 1 數位種子";
+                    document.getElementById('nftStatusBadge').className = "badge bg-primary fs-6";
+                }
+            } catch (error) {
+                console.error("讀取鏈上數據失敗：", error);
+                document.getElementById('nftStatusBadge').innerText = "狀態：尚未 Mint 憑證";
+                document.getElementById('nftStatusBadge').className = "badge bg-warning text-dark fs-6";
+            }
+        }
+
+        document.getElementById('upgradeBtn').addEventListener('click', async () => {
+            try {
+                document.getElementById('upgradeBtn').innerText = "⏳ 區塊鏈打包中，請稍候...";
+                document.getElementById('upgradeBtn').disabled = true;
+
+                const tokenId = 1;
+                const newPoints = 60; 
+                const newJsonURI = "https://tan-random-dolphin-661.mypinata.cloud/ipfs/bafkreid2muemaot37dgklb6um3ivpcjsozigklgiece54angcvgopxljci"; 
+
+                const tx = await contract.updateStudentSkill(tokenId, newPoints, newJsonURI);
+                console.log("交易已送出，雜湊值：", tx.hash);
+                
+                await tx.wait();
+                alert("🎉 恭喜！學分上鏈成功，憑證已完成動態進化！");
+                await checkStudentStatus();
+
+            } catch (error) {
+                console.error("升級失敗：", error);
+                alert("交易遭拒絕或失敗！");
+            } finally {
+                document.getElementById('upgradeBtn').innerText = "📝 模擬修課：獲得 60 學分 (觸發動態進化)";
+                document.getElementById('upgradeBtn').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
